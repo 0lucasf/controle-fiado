@@ -1,6 +1,6 @@
 <?php
-session_start();
 require_once __DIR__ . '/_cabecalho.php';
+iniciarSessao();
 require_once __DIR__ . '/../src/Fiado.php';
 
 exigirLogin();

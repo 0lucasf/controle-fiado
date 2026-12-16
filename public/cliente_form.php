@@ -1,6 +1,6 @@
 <?php
-session_start();
 require_once __DIR__ . '/_cabecalho.php';
+iniciarSessao();
 require_once __DIR__ . '/../src/Fiado.php';
 
 exigirLogin();
@@ -20,22 +20,31 @@ $valores = [
     'nome'           => $cliente['nome'] ?? '',
     'telefone'       => $cliente['telefone'] ?? '',
     'endereco'       => $cliente['endereco'] ?? '',
-    'limite_credito' => $cliente['limite_credito'] ?? '300,00',
+    // Formato brasileiro na tela: editar sem mexer não muda o limite.
+    'limite_credito' => $cliente ? number_format((float) $cliente['limite_credito'], 2, ',', '.') : '300,00',
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     conferirCsrf();
-    $valores['nome'] = trim($_POST['nome'] ?? '');
-    $valores['telefone'] = trim($_POST['telefone'] ?? '');
-    $valores['endereco'] = trim($_POST['endereco'] ?? '');
-    $limiteRaw = str_replace(['.', ','], ['', '.'], trim($_POST['limite_credito'] ?? ''));
-    $valores['limite_credito'] = $_POST['limite_credito'] ?? '';
+    $valores['nome'] = trim(texto($_POST['nome'] ?? ''));
+    $valores['telefone'] = trim(texto($_POST['telefone'] ?? ''));
+    $valores['endereco'] = trim(texto($_POST['endereco'] ?? ''));
+    $valores['limite_credito'] = trim(texto($_POST['limite_credito'] ?? ''));
+    $limite = lerValor($valores['limite_credito']);
 
     if ($valores['nome'] === '') {
         $erros[] = 'Informe o nome do cliente.';
+    } elseif (mb_strlen($valores['nome']) > 120) {
+        $erros[] = 'O nome pode ter no máximo 120 caracteres.';
     }
-    if (!is_numeric($limiteRaw) || (float) $limiteRaw < 0) {
-        $erros[] = 'Informe um limite de crédito válido.';
+    if (mb_strlen($valores['telefone']) > 20) {
+        $erros[] = 'O telefone pode ter no máximo 20 caracteres.';
+    }
+    if (mb_strlen($valores['endereco']) > 200) {
+        $erros[] = 'O endereço pode ter no máximo 200 caracteres.';
+    }
+    if ($limite === null || $limite > 99999999.99) {
+        $erros[] = 'Informe um limite de crédito válido (ex.: 300,00).';
     }
 
     if (!$erros) {
@@ -43,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'nome'           => $valores['nome'],
             'telefone'       => $valores['telefone'] ?: null,
             'endereco'       => $valores['endereco'] ?: null,
-            'limite_credito' => (float) $limiteRaw,
+            'limite_credito' => $limite,
         ];
         if ($id) {
             $fiado->atualizarCliente($id, $dados);

@@ -1,6 +1,6 @@
 <?php
-session_start();
 require_once __DIR__ . '/../src/conexao.php';
+iniciarSessao();
 
 if (!empty($_SESSION['usuario'])) {
     header('Location: index.php');
@@ -13,11 +13,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt = conectar()->prepare(
         'SELECT id, nome, senha_hash FROM usuarios WHERE email = :email'
     );
-    $stmt->execute(['email' => trim($_POST['email'] ?? '')]);
+    $stmt->execute(['email' => trim(texto($_POST['email'] ?? ''))]);
     $usuario = $stmt->fetch();
 
-    if ($usuario && password_verify($_POST['senha'] ?? '', $usuario['senha_hash'])) {
+    if ($usuario && password_verify(texto($_POST['senha'] ?? ''), $usuario['senha_hash'])) {
         session_regenerate_id(true);
+        unset($_SESSION['csrf']); // token novo depois do login
         $_SESSION['usuario'] = ['id' => (int) $usuario['id'], 'nome' => $usuario['nome']];
         header('Location: index.php');
         exit;
@@ -41,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= campoCsrf() ?>
         <label>E-mail
             <input type="email" name="email" required autofocus
-                   value="<?= e($_POST['email'] ?? '') ?>">
+                   value="<?= e(texto($_POST['email'] ?? '')) ?>">
         </label>
         <label>Senha
             <input type="password" name="senha" required>

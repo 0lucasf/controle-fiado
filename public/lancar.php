@@ -1,6 +1,6 @@
 <?php
-session_start();
 require_once __DIR__ . '/_cabecalho.php';
+iniciarSessao();
 require_once __DIR__ . '/../src/Fiado.php';
 
 exigirLogin();
@@ -13,19 +13,27 @@ $erros = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     conferirCsrf();
-    $clienteId = (int) ($_POST['cliente_id'] ?? 0);
-    $tipo = $_POST['tipo'] ?? '';
-    $descricao = trim($_POST['descricao'] ?? '');
-    $valorRaw = str_replace(['.', ','], ['', '.'], trim($_POST['valor'] ?? ''));
-    $vencimento = trim($_POST['vencimento'] ?? '') ?: null;
+    $clienteId = (int) texto($_POST['cliente_id'] ?? '');
+    $tipo = texto($_POST['tipo'] ?? '');
+    $descricao = trim(texto($_POST['descricao'] ?? ''));
+    $valor = lerValor(texto($_POST['valor'] ?? ''));
+    $vencimento = trim(texto($_POST['vencimento'] ?? '')) ?: null;
     $clienteSelecionado = $clienteId;
     $tipoSelecionado = $tipo === 'pagamento' ? 'pagamento' : 'compra';
 
     if ($descricao === '') {
         $erros[] = 'Descreva o lançamento (ex.: feira do mês, pagamento em dinheiro).';
+    } elseif (mb_strlen($descricao) > 200) {
+        $erros[] = 'A descrição pode ter no máximo 200 caracteres.';
     }
-    if (!is_numeric($valorRaw)) {
-        $erros[] = 'Informe um valor válido.';
+    if ($valor === null || $valor > 99999999.99) {
+        $erros[] = 'Informe um valor válido em reais e centavos (ex.: 85,50).';
+    }
+    if ($vencimento !== null) {
+        $data = DateTime::createFromFormat('Y-m-d', $vencimento);
+        if (!$data || $data->format('Y-m-d') !== $vencimento) {
+            $erros[] = 'Informe uma data de vencimento válida.';
+        }
     }
     if ($tipo === 'compra' && $vencimento === null) {
         // Sem vencimento informado, assume 30 dias — o prazo comum da caderneta.
@@ -34,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$erros) {
         try {
-            $fiado->lancar($clienteId, $tipo, $descricao, (float) $valorRaw, $vencimento);
+            $fiado->lancar($clienteId, $tipo, $descricao, $valor, $vencimento);
             recado($tipo === 'compra' ? 'Compra lançada no fiado.' : 'Pagamento registrado.');
             header('Location: extrato.php?id=' . $clienteId);
             exit;

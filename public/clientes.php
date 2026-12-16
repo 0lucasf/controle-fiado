@@ -1,11 +1,11 @@
 <?php
-session_start();
 require_once __DIR__ . '/_cabecalho.php';
+iniciarSessao();
 require_once __DIR__ . '/../src/Fiado.php';
 
 exigirLogin();
 
-$busca = trim($_GET['busca'] ?? '');
+$busca = trim(texto($_GET['busca'] ?? ''));
 $clientes = (new Fiado())->clientesComSaldo($busca);
 
 cabecalho('Clientes');

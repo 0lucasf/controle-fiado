@@ -70,7 +70,7 @@ function campoCsrf(): string
 
 function conferirCsrf(): void
 {
-    if (!hash_equals(tokenCsrf(), $_POST['csrf'] ?? '')) {
+    if (!hash_equals(tokenCsrf(), texto($_POST['csrf'] ?? ''))) {
         http_response_code(419);
         exit('Sessão expirada. Volte e tente de novo.');
     }
@@ -86,4 +86,43 @@ function pegarRecado(): ?string
     $mensagem = $_SESSION['recado'] ?? null;
     unset($_SESSION['recado']);
     return $mensagem;
+}
+
+function iniciarSessao(): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start([
+            'cookie_httponly' => true,
+            'cookie_samesite' => 'Lax',
+        ]);
+    }
+}
+
+// Campo de formulário como texto; array ou outro tipo vira ''.
+function texto(mixed $valor): string
+{
+    return is_string($valor) ? $valor : '';
+}
+
+/**
+ * Lê valor em dinheiro digitado ("85,50", "85.50" ou "1.234,56").
+ * Devolve null se não for válido ou tiver mais de duas casas —
+ * dinheiro aqui é sempre em reais e centavos.
+ */
+function lerValor(string $valor): ?float
+{
+    $valor = trim(str_replace(['R$', ' '], '', $valor));
+    if (str_contains($valor, ',')) {
+        $valor = str_replace(['.', ','], ['', '.'], $valor);
+    }
+    if (!preg_match('/^\d+(\.\d{1,2})?$/', $valor)) {
+        return null;
+    }
+    return round((float) $valor, 2);
+}
+
+// Escapa % e _ para a busca tratar os curingas como texto comum.
+function escaparLike(string $termo): string
+{
+    return addcslashes($termo, '%_\\');
 }

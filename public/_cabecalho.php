@@ -20,7 +20,10 @@ function cabecalho(string $titulo): void
         <a href="index.php">Resumo</a>
         <a href="clientes.php">Clientes</a>
         <a href="lancar.php">Novo lançamento</a>
-        <a href="sair.php">Sair</a>
+        <form method="post" action="sair.php" class="sair-form">
+            <?= campoCsrf() ?>
+            <button type="submit" class="link-sair">Sair</button>
+        </form>
     </nav>
 </header>
 <main>

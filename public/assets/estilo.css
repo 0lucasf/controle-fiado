@@ -138,3 +138,6 @@ input, select {
     margin-top: 6px;
     box-sizing: border-box;
 }
+
+.sair-form { display: inline; }
+.link-sair { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; }
