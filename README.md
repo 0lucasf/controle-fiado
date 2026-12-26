@@ -1,5 +1,7 @@
 # Controle de Fiado (caderneta digital)
 
+[![CI](https://github.com/0lucasf/controle-fiado/actions/workflows/ci.yml/badge.svg)](https://github.com/0lucasf/controle-fiado/actions/workflows/ci.yml)
+
 Muito mercadinho aqui do interior ainda anota o fiado numa caderneta de papel.
 Funciona, até a caderneta sumir, molhar ou ninguém entender a letra — aí vira
 discussão com o cliente sobre quanto ele deve.
@@ -8,6 +10,14 @@ Fiz esse sistema para ser a caderneta no computador: cada cliente tem limite
 de crédito, cada compra e pagamento fica lançado com data e descrição, e o
 saldo é calculado na hora. Quem está com conta vencida aparece logo na página
 inicial, para cobrar primeiro quem está atrasado.
+
+
+## Telas
+
+Capturas reais do sistema rodando localmente, com os dados fictícios de exemplo do `database.sql`:
+
+![Resumo da caderneta com contas vencidas](docs/screenshots/inicio.png)
+![Clientes com saldo e limite de crédito](docs/screenshots/clientes.png)
 
 ## O que dá para fazer
 
@@ -92,3 +102,88 @@ controle-fiado/
 
 Projeto de estudo e portfólio, feito a partir de um problema real da região,
 mas ainda não está em uso em nenhuma loja.
+
+## Modelagem do banco
+
+```mermaid
+erDiagram
+    CLIENTES ||--o{ LANCAMENTOS : "compra e paga"
+    USUARIOS { int id PK
+        string email UK
+        string senha_hash }
+    CLIENTES { int id PK
+        string nome
+        string telefone
+        decimal limite_credito }
+    LANCAMENTOS { int id PK
+        int cliente_id FK
+        string tipo "compra ou pagamento"
+        decimal valor
+        date vencimento }
+```
+
+## Regras de negócio e exemplo
+
+- **Saldo não é coluna**: é `SUM(compras) - SUM(pagamentos)` dos
+  lançamentos, calculado na consulta — nunca dessincroniza do extrato.
+- **Limite de crédito**: compra que passaria do limite é bloqueada com a
+  conta na tela. Exemplo: cliente com limite de R$ 500,00 devendo
+  R$ 420,00 não consegue comprar R$ 100,00 (iria a R$ 520,00); comprar
+  R$ 80,00 passa e usa 100% do limite.
+- **Pagamento maior que a dívida também é bloqueado** — a caderneta não
+  fica com saldo negativo disfarçado de crédito.
+- Compra sem vencimento informado assume 30 dias; conta vencida aparece
+  na página inicial, e cliente a partir de 80% do limite ganha o aviso
+  de "perto do limite". Dinheiro em `DECIMAL`, nunca float.
+
+## Segurança e erros
+
+- Login com `password_verify` sobre hash bcrypt; a senha de exemplo do
+  `database.sql` é pública de propósito (dado fictício de estudo) e
+  **precisa ser trocada** antes de qualquer uso real.
+- Sessão com cookie `httponly`/`samesite=Lax`, regeneração do ID no login
+  e token CSRF nos formulários que gravam dados.
+- Consultas com prepared statements do PDO e saída escapada com
+  `htmlspecialchars` (sem brecha de XSS pelos campos de texto).
+- O `config.php` fica fora do Git pelo `.gitignore`. Para uso real, crie
+  um usuário MySQL/MariaDB próprio, só com acesso a este banco, em vez de
+  usar o `root` — em instalações Debian/Ubuntu o `root` do MariaDB usa
+  autenticação pelo socket do sistema e a conexão do PHP com
+  `root`/senha vazia é recusada (`Access denied for user 'root'@'localhost'`).
+- Validação é feita no servidor; quando uma regra recusa a operação, a
+  tela mostra o motivo e mantém o que foi digitado.
+
+## Backup e atualização de um banco existente
+
+O `database.sql` cria tabelas com `IF NOT EXISTS` e os exemplos só entram
+se ainda não existirem, então importar de novo não duplica os dados de
+exemplo — mas ele **não é ferramenta de migração**: mudança de estrutura
+num banco com dados reais deve ser um script de `ALTER TABLE` separado,
+testado antes numa cópia.
+
+Backup e restauração com as ferramentas oficiais:
+
+```bash
+mysqldump -u <usuario> -p controle_fiado > backup-AAAA-MM-DD.sql
+mysql -u <usuario> -p controle_fiado < backup-AAAA-MM-DD.sql   # restaura por cima: confira o banco alvo antes
+```
+
+Antes de qualquer atualização de estrutura: backup, teste do script numa
+cópia restaurada, e só então aplicação no banco em uso.
+
+## Testes
+
+Não há suíte automatizada ainda. O CI confere a sintaxe PHP (`php -l`) e
+importa o `database.sql` num MariaDB limpo. Roteiro manual reproduzível,
+com os exemplos recém-importados:
+
+1. Entrar com o usuário de exemplo: a página inicial mostra o total a
+   receber e a conta vencida do exemplo.
+2. Abrir o extrato de um cliente e conferir o saldo após cada lançamento.
+3. Lançar compra acima do limite de um cliente: bloqueada com a conta.
+4. Registrar pagamento maior que a dívida: bloqueado.
+
+## Licença e autoria
+
+Feito por Lucas França como projeto de estudo/portfólio. Licença MIT —
+veja o arquivo [LICENSE](LICENSE).
