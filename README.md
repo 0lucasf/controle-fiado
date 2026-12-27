@@ -107,6 +107,8 @@ mas ainda não está em uso em nenhuma loja.
 
 ![Diagrama entidade-relacionamento do controle de fiado: cada lançamento pertence a exatamente um cliente (cliente_id NOT NULL) e um cliente pode ter zero ou muitos lançamentos; usuarios é tabela isolada, só de login. O saldo é calculado dos lançamentos, não é coluna.](docs/diagrams/modelo-de-dados.svg)
 
+[Ampliar diagrama](docs/diagrams/modelo-de-dados.svg)
+
 Leitura do diagrama: a cardinalidade foi conferida no `database.sql` — FK marcada `NULL` é opcional (0..1) e campo sem marca é `NOT NULL`. O quadro inferior separa o que o **banco** garante (FK, `CHECK`, trigger, `ENUM`) do que a **aplicação** garante (regra no PHP). Fonte editável (Mermaid): [docs/diagrams/modelo-de-dados.mmd](docs/diagrams/modelo-de-dados.mmd).
 
 ## Regras de negócio e exemplo
