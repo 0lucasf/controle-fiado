@@ -105,22 +105,9 @@ mas ainda não está em uso em nenhuma loja.
 
 ## Modelagem do banco
 
-```mermaid
-erDiagram
-    CLIENTES ||--o{ LANCAMENTOS : "compra e paga"
-    USUARIOS { int id PK
-        string email UK
-        string senha_hash }
-    CLIENTES { int id PK
-        string nome
-        string telefone
-        decimal limite_credito }
-    LANCAMENTOS { int id PK
-        int cliente_id FK
-        string tipo "compra ou pagamento"
-        decimal valor
-        date vencimento }
-```
+![Diagrama entidade-relacionamento do controle de fiado: cada lançamento pertence a exatamente um cliente (cliente_id NOT NULL) e um cliente pode ter zero ou muitos lançamentos; usuarios é tabela isolada, só de login. O saldo é calculado dos lançamentos, não é coluna.](docs/diagrams/modelo-de-dados.svg)
+
+Leitura do diagrama: a cardinalidade foi conferida no `database.sql` — FK marcada `NULL` é opcional (0..1) e campo sem marca é `NOT NULL`. O quadro inferior separa o que o **banco** garante (FK, `CHECK`, trigger, `ENUM`) do que a **aplicação** garante (regra no PHP). Fonte editável (Mermaid): [docs/diagrams/modelo-de-dados.mmd](docs/diagrams/modelo-de-dados.mmd).
 
 ## Regras de negócio e exemplo
 
