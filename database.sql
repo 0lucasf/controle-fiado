@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS clientes (
     telefone       VARCHAR(20)  NULL,
     endereco       VARCHAR(200) NULL,
     limite_credito DECIMAL(10, 2) NOT NULL DEFAULT 300.00,
-    criado_em      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    criado_em      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_cliente_limite CHECK (limite_credito >= 0)
 ) ENGINE = InnoDB;
 
 -- Cada linha é uma compra no fiado ou um pagamento.
@@ -39,6 +40,7 @@ CREATE TABLE IF NOT EXISTS lancamentos (
     valor       DECIMAL(10, 2) NOT NULL,
     vencimento  DATE NULL,
     criado_em   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_lanc_valor CHECK (valor > 0),
     CONSTRAINT fk_lanc_cliente
         FOREIGN KEY (cliente_id) REFERENCES clientes (id)
         ON DELETE CASCADE,

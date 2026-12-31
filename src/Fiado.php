@@ -9,9 +9,9 @@ class Fiado
 {
     private PDO $db;
 
-    public function __construct()
+    public function __construct(?PDO $db = null)
     {
-        $this->db = conectar();
+        $this->db = $db ?? conectar();
     }
 
     /** Clientes com saldo devedor calculado, maior dívida primeiro. */

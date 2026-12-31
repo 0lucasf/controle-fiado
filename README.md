@@ -167,14 +167,28 @@ cópia restaurada, e só então aplicação no banco em uso.
 
 ## Testes
 
-Não há suíte automatizada ainda. O CI confere a sintaxe PHP (`php -l`) e
-importa o `database.sql` num MariaDB limpo. Roteiro manual reproduzível,
-com os exemplos recém-importados:
+Suíte de integração em `tests/integracao.php` (15 casos), rodada no CI
+contra um **MariaDB 10.11 real**: o workflow importa o `database.sql`
+duas vezes (reimportar não duplica os exemplos), roda os testes
+(funcional, permissões/login de exemplo, precisão monetária,
+transação/rollback e concorrência com dois processos disputando o
+mesmo registro) e faz backup com `mysqldump` restaurando num banco
+novo e comparando as contagens. Também confere a sintaxe PHP
+(`php -l`) em PHP 8.2 e 8.3.
 
-1. Entrar com o usuário de exemplo: a página inicial mostra o total a
-   receber e a conta vencida do exemplo.
+Para rodar local, com um banco descartável criado pelo `database.sql`:
+
+```bash
+TEST_DSN='mysql:host=127.0.0.1;dbname=controle_fiado;charset=utf8mb4' \
+TEST_USER=root TEST_PASS=... php tests/integracao.php
+```
+
+Os testes usam dados fictícios com prefixo `TESTE-` e apagam tudo no
+fim. Roteiro manual rápido, com os exemplos recém-importados:
+
+1. Entrar com o usuário de exemplo: total a receber e conta vencida.
 2. Abrir o extrato de um cliente e conferir o saldo após cada lançamento.
-3. Lançar compra acima do limite de um cliente: bloqueada com a conta.
+3. Lançar compra acima do limite: bloqueada com a conta mostrada.
 4. Registrar pagamento maior que a dívida: bloqueado.
 
 ## Licença e autoria
