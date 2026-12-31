@@ -10,20 +10,36 @@ if (!empty($_SESSION['usuario'])) {
 $erro = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     conferirCsrf();
-    $stmt = conectar()->prepare(
-        'SELECT id, nome, senha_hash FROM usuarios WHERE email = :email'
-    );
-    $stmt->execute(['email' => trim(texto($_POST['email'] ?? ''))]);
-    $usuario = $stmt->fetch();
+    $email = trim(texto($_POST['email'] ?? ''));
+    $senha = texto($_POST['senha'] ?? '');
+    $espera = loginBloqueadoSegundos($email);
+    if ($espera > 0) {
+        http_response_code(429);
+        header('Retry-After: ' . $espera);
+        $erro = 'Muitas tentativas de login. Aguarde ' . (int) ceil($espera / 60)
+            . ' minuto(s) e tente de novo.';
+    } elseif (credencialDemoBloqueada($email, $senha)) {
+        $erro = 'Esta é a credencial de demonstração e ela só funciona '
+            . 'em localhost. Troque a senha no banco para publicar.';
+    } else {
+        $stmt = conectar()->prepare(
+            'SELECT id, nome, senha_hash FROM usuarios WHERE email = :email'
+        );
+        $stmt->execute(['email' => $email]);
+        $usuario = $stmt->fetch();
 
-    if ($usuario && password_verify(texto($_POST['senha'] ?? ''), $usuario['senha_hash'])) {
-        session_regenerate_id(true);
-        unset($_SESSION['csrf']); // token novo depois do login
-        $_SESSION['usuario'] = ['id' => (int) $usuario['id'], 'nome' => $usuario['nome']];
-        header('Location: index.php');
-        exit;
+        $hash = $usuario ? $usuario['senha_hash'] : HASH_DUMMY_LOGIN;
+        if ($usuario && password_verify($senha, $hash)) {
+            registrarSucessoLogin($email);
+            session_regenerate_id(true);
+            unset($_SESSION['csrf']); // token novo depois do login
+            $_SESSION['usuario'] = ['id' => (int) $usuario['id'], 'nome' => $usuario['nome']];
+            header('Location: index.php');
+            exit;
+        }
+        registrarFalhaLogin($email);
+        $erro = 'E-mail ou senha incorretos.';
     }
-    $erro = 'E-mail ou senha incorretos.';
 }
 ?>
 <!DOCTYPE html>

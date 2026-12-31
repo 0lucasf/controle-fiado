@@ -98,13 +98,6 @@ cabecalho('Novo lançamento');
     <button class="botao principal" type="submit">Lançar</button>
     <a class="botao" href="clientes.php">Cancelar</a>
 </form>
-<script>
-// Esconde o vencimento quando é pagamento, para não confundir.
-var tipo = document.getElementById('tipo');
-var campo = document.getElementById('campo-vencimento');
-function ajustar() { campo.style.display = tipo.value === 'compra' ? '' : 'none'; }
-tipo.addEventListener('change', ajustar);
-ajustar();
-</script>
+<script src="assets/lancar.js"></script>
 <?php endif; ?>
 <?php rodape(); ?>
